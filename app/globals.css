@@ -5,12 +5,6 @@
   --foreground: #171717;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
 
 @media (prefers-color-scheme: dark) {
   :root {
@@ -23,4 +17,89 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
+}
+
+
+
+:root {
+  color-scheme: light;
+
+  /* BACKGROUNDS */
+  --background: #F7EBE1;         /* Main app background */
+  --surface: #FCF4EE;            /* Cards, posts and content panels */
+  --surface-secondary: #F0E1D6;  /* Sidebar, search bar, secondary areas */
+  --surface-elevated: #FFFFFF;   /* Modals, dropdowns and popovers */
+
+  /* TEXT COLORS */
+  --foreground: #241A16;         /* Main headings and body text */
+  --muted: #78665B;              /* Descriptions, timestamps and metadata */
+
+  /* BORDERS */
+  --border: #E5D4C8;             /* Card borders, dividers and outlines */
+
+  /* BRAND ACCENTS */
+  --accent: #A88771;             /* Icons, links and subtle highlights */
+
+  /* BUTTONS */
+  --primary: #34251B;            /* Primary buttons */
+  --primary-foreground: #F7EBE1; /* Text inside primary buttons */
+
+  /* STATUS COLORS */
+  --danger: #A83F48;             /* Errors, delete and report actions */
+}
+
+
+.dark {
+  color-scheme: dark;
+
+  /* BACKGROUNDS */
+  --background: #0D0D0D;         /* Main app background */
+  --surface: #141313;            /* Cards, posts and content panels */
+  --surface-secondary: #1F1C1C;  /* Sidebar, search bar, secondary areas */
+  --surface-elevated: #292323;   /* Modals, dropdowns and popovers */
+
+  /* TEXT COLORS */
+  --foreground: #F3E8DF;         /* Main headings and body text */
+  --muted: #B9A79B;              /* Descriptions, timestamps and metadata */
+
+  /* BORDERS */
+  --border: #302C2B;             /* Card borders, dividers and outlines */
+
+  /* BRAND ACCENTS */
+  --accent: #D8BBA8;             /* Icons, links and subtle highlights */
+
+  /* BUTTONS */
+  --primary: #D8BBA8;            /* Primary buttons */
+  --primary-foreground: #211915; /* Text inside primary buttons */
+
+  /* STATUS COLORS */
+  --danger: #D66B72;             /* Errors, delete and report actions */
+}
+
+@theme inline {
+  /* Backgrounds */
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-secondary: var(--surface-secondary);
+  --color-surface-elevated: var(--surface-elevated);
+
+  /* Text */
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+
+  /* Borders */
+  --color-border: var(--border);
+
+  /* Accents */
+  --color-accent: var(--accent);
+
+  /* Buttons */
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+
+  /* Status */
+  --color-danger: var(--danger);
+
+  /* Fonts */
+  --font-sans: Arial, Helvetica, sans-serif;
 }
