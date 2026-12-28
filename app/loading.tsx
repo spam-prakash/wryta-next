@@ -1,11 +1,11 @@
-import ProfileStat from "@/components/ProfileStat"
+import { CircleLoader } from "react-spinners"
 
-const Profile = () => {
+const Loading = () => {
   return (
     <main className="mx-auto min-h-full w-full max-w-220 bg-background p-6 text-foreground  md:p-10">
-     <ProfileStat/>
+      <CircleLoader/>
     </main>
   )
 }
 
-export default Profile
+export default Loading
