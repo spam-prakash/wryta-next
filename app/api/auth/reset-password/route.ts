@@ -2,9 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import User from "@/models/User";
 import connectDB from "@/lib/db";
 import { resetPasswordSchema } from "@/lib/validation/auth";
-import { success } from "zod";
 import { verifyOtp } from "@/lib/otp";
 import bcrypt from "bcryptjs";
+import { revokeAllSessions } from "@/lib/session";
 
 export async function POST(req: NextRequest) {
     try {
@@ -49,6 +49,8 @@ export async function POST(req: NextRequest) {
                 message: "Account Not Found"
             }, { status: 404 })
         }
+
+        await revokeAllSessions(user._id.toString());
 
         return NextResponse.json({
             success: true,

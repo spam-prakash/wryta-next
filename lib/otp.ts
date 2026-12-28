@@ -3,8 +3,6 @@ import Otp from "@/models/Otp";
 import connectDB from "./db";
 import { sendMail } from "./mail";
 import { verifyOtpSchema } from "./validation/otp";
-import { success } from "zod";
-
 
 const generateOtp = () => {
     return randomInt(100000, 1000000)

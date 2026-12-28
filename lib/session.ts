@@ -35,7 +35,7 @@ export const createSession = async (userId: string) => {
     // Set HTTP-only token
     const cookieStore = await cookies()
 
-    cookieStore.set(COOKIE_NAME, token , {
+    cookieStore.set(COOKIE_NAME, token, {
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",
         sameSite: "lax",
@@ -48,35 +48,38 @@ export const createSession = async (userId: string) => {
 // Validate esisting Session
 export const getSession = async () => {
     await connectDB()
-    
+
     const cookieStore = await cookies();
 
-    const token =  cookieStore.get(COOKIE_NAME)?.value
+    const token = cookieStore.get(COOKIE_NAME)?.value
 
-    if(!token) return null
+    if (!token) return null
 
     const tokenHash = hashToken(token)
 
     const session = await Session.findOne({
         tokenHash,
-        expiresAt : { $gt : new Date() }
-    }).populate("userId", "name username email isVerified")
+        expiresAt: { $gt: new Date() }
+    }).populate(
+        "userId",
+        "name username email isVerified bio image accountPrivacy createdAt"
+    )
 
-    if(!session) return null
+    if (!session) return null
 
     return session
 }
 
-export const deleteSession  = async () => {
+export const deleteSession = async () => {
     await connectDB();
 
     const cookieStore = await cookies();
 
     const token = cookieStore.get(COOKIE_NAME)?.value
 
-    if(token){
+    if (token) {
         await Session.deleteOne({
-            tokenHash: hashToken(token) 
+            tokenHash: hashToken(token)
         })
     }
 
@@ -84,3 +87,7 @@ export const deleteSession  = async () => {
     return true
 
 }
+
+export const revokeAllSessions = async (userId: string) => {
+    await Session.deleteMany({ userId });
+};
