@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { getSession } from "@/lib/session";
+import { getUserStats } from "@/lib/userStats";
 
 export async function GET() {
     try {
@@ -27,7 +28,7 @@ export async function GET() {
                 { status: 401 }
             );
         }
-
+        const stats = await getUserStats(session.userId);
         return NextResponse.json(
             {
                 success: true,
@@ -39,6 +40,7 @@ export async function GET() {
                     email: user.email,
                     isVerified: user.isVerified,
                 },
+                stats
             },
             { status: 200 }
         );

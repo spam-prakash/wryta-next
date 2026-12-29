@@ -4,6 +4,7 @@ import User from "@/models/User";
 import { usernameSchema } from "@/lib/validation/user";
 import { getSession } from "@/lib/session";
 import Follow from "@/models/Follow";
+import { getUserStats } from "@/lib/userStats";
 
 interface RouteContext {
     params: Promise<{
@@ -55,27 +56,15 @@ export async function GET(
         }
         const userId = user._id
 
-        // Count Followers
-        const followersCount = await Follow.countDocuments({
-            status: "accepted",
-            following: userId
-        })
-
-        // Count Following
-        const followingCount = await Follow.countDocuments({
-            status: "accepted",
-            follower: userId
-        })
+        // Get user stats: Notes, Followers, Following
+        const stats = await getUserStats(userId.toString());
 
         // Return User
         return NextResponse.json({
             success: true,
             message: "User profile fetched successfully",
-            user: {
-                ...user.toObject(),
-                followersCount,
-                followingCount,
-            },
+            user,
+            stats
         }, { status: 200 })
 
     } catch (error) {

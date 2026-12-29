@@ -10,7 +10,6 @@ export interface INote {
 
     visibility: "public" | "private" | "unlisted";
 
-    likes: number,
     shares: number;
     copies: number;
     downloads: number;
@@ -66,12 +65,6 @@ const NoteSchema = new Schema<INote>(
             enum: ["public", "private", "unlisted"],
             default: "private",
             required: true,
-        },
-
-        likes: {
-            type: Number,
-            default: 0,
-            min: 0,
         },
 
         shares: {
