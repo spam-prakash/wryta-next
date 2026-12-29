@@ -1,11 +1,12 @@
 
-import mongoose, { Schema, model, models } from "mongoose";
+import { Schema, model, models } from "mongoose";
+import User from "./User";
 
 const SessionSchema = new Schema(
   {
     userId: {
       type: Schema.Types.ObjectId,
-      ref: "User",
+      ref: User.modelName,
       required: true,
       index: true,
     },

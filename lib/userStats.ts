@@ -4,12 +4,14 @@ import Follow from "@/models/Follow";
 export async function getUserStats(userId: string) {
     const [totalNotes, publicNotes, followers, following] = await Promise.all([
         Note.countDocuments({
-            user: userId
+            user: userId,
+            deletedAt: null
         }),
 
         Note.countDocuments({
             user: userId,
-            visibility: "public"
+            visibility: "public",
+            deletedAt: null
         }),
 
         Follow.countDocuments({

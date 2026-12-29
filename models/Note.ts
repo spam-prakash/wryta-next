@@ -16,10 +16,11 @@ export interface INote {
     views: number;
     engagementScore: number;
 
-    publishedAt?: Date;
+    publishedAt?: Date | null;
     modifiedAt?: Date;
 
     deletedAt?: Date | null;
+    expiryDate?:Date |null;
 
     createdAt?: Date;
     updatedAt?: Date;
@@ -111,6 +112,10 @@ const NoteSchema = new Schema<INote>(
             type: Date,
             default: null,
         },
+        expiryDate: {
+            type: Date,
+            default: null,
+        },
     },
     {
         timestamps: true,
@@ -133,6 +138,12 @@ NoteSchema.index({
 NoteSchema.index({
     tags: 1,
     visibility: 1,
+});
+
+// Trash cleanup
+NoteSchema.index({
+    deletedAt: 1,
+    expiryDate: 1,
 });
 
 const Note: Model<INote> =
