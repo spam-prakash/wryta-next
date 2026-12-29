@@ -16,9 +16,23 @@ export async function DELETE() {
         const userId = session.userId._id
 
         await connectDB()
-        
+
         // Delete User
-        const deletedUser = await User.findByIdAndDelete(userId);
+        const deletedUser = await User.findOneAndUpdate(
+            {
+                _id: userId,
+                deletedAt: null,
+            },
+            {
+                $set: {
+                    deletedAt: new Date(),
+                    expiryDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+                }
+            },
+            {
+                new: true
+            }
+        )
 
         if (!deletedUser) {
             return NextResponse.json(

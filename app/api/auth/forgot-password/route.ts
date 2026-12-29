@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
 
         await connectDB()
 
-        const user = await User.findOne({ email })
+        const user = await User.findOne({ email, deletedAt: null })
 
         // Only Verified Account can reset password
 

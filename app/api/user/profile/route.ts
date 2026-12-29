@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import connectDB from "@/lib/db";
 import User from "@/models/User";
 import { updateProfileSchema } from "@/lib/validation/user";
 import { getSession } from "@/lib/session";
@@ -66,7 +65,7 @@ export async function PATCH(req: NextRequest) {
 
         // Update authenticated user data
         const updatedUser = await User.findOneAndUpdate(
-            { _id: userId },
+            { _id: userId, deletedAt: null },
             { $set: updateData },
             {
                 new: true,
@@ -74,6 +73,12 @@ export async function PATCH(req: NextRequest) {
             }
         ).select("name username email bio image accountPrivacy isVerified createdAt")
 
+        if (!updatedUser) {
+            return NextResponse.json({
+                success: false,
+                message: "User not found",
+            }, { status: 404 });
+        }
 
         // Return updated profile
         return NextResponse.json(

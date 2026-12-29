@@ -26,10 +26,15 @@ export async function GET() {
         })
             .sort({ publishedAt: -1, _id: -1 })
             .select("user title description tags createdAt publishedAt updatedAt deletedAt visibility")
-            .populate("user", "username name image")
+            .populate({
+                path: "user",
+                select: "username name image",
+                match: { deletedAt: null }
+            })
 
+        const notesWithActiveOwners = notes.filter((note) => note.user)
         const notesWithStats = await Promise.all(
-            notes.map(async (note) => ({
+            notesWithActiveOwners.map(async (note) => ({
                 ...note.toObject(),
                 stats: await noteStats(note._id.toString())
             }))

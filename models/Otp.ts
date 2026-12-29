@@ -13,7 +13,7 @@ const OtpSchema = new Schema(
     purpose: {
       type: String,
       required: true,
-      enum: ["verification", "password-reset"],
+      enum: ["verification", "password-reset", "account-restore"],
     },
 
     otpHash: {

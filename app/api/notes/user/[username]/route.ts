@@ -47,7 +47,12 @@ export async function GET(req: NextRequest, { params }: RouteContext) {
         const sessionUserId = session.userId._id
 
         // Get user details
-        const user = await User.findOne({ username }).select("_id name username image").lean()
+        const user = await User.findOne(
+            {
+                username,
+                deletedAt: null
+            }
+        ).select("_id name username image").lean()
         if (!user) {
             return NextResponse.json({
                 success: false,

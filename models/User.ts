@@ -15,6 +15,9 @@ export interface IUser {
     isVerified: boolean;
 
     createdAt?: Date;
+
+    deletedAt?: Date | null;
+    expiryDate?: Date | null;
 }
 
 const UserSchema = new Schema<IUser>(
@@ -66,12 +69,27 @@ const UserSchema = new Schema<IUser>(
         isVerified: {
             type: Boolean,
             default: false,
+        },
+
+        deletedAt: {
+            type: Date,
+            default: null
+        },
+
+        expiryDate: {
+            type: Date,
+            default: null
         }
     },
     {
         timestamps: true,
     }
 );
+
+UserSchema.index({
+    deletedAt: 1,
+    expiryDate: 1,
+});
 
 const User: Model<IUser> =
     mongoose.models.User ||

@@ -38,7 +38,7 @@ export async function POST(req: NextRequest) {
 
         // Update User password
         const user = await User.findOneAndUpdate(
-            { email, isVerified: true },
+            { email, isVerified: true, deletedAt: null },
             { $set: { password: hashedPass } },
             { new: true }
         )

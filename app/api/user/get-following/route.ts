@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
                 message: "Unauthenticated",
                 count: null,
                 following: null
-            },{status:401})
+            }, { status: 401 })
         }
 
         // Validate username
@@ -33,7 +33,10 @@ export async function GET(req: NextRequest) {
         await connectDB()
         // Find user
         const user = await User.findOne(
-            { username }
+            {
+                username,
+                deletedAt: null
+            }
         ).select("_id").lean()
 
         if (!user) {
@@ -52,7 +55,11 @@ export async function GET(req: NextRequest) {
             follower: userId
         })
             .select("following _id")
-            .populate("following", "username name image")
+            .populate({
+                path: "following",
+                select: "username name image deletedAt",
+                match: { deletedAt: null },
+            })
             .lean()
 
         const following = follows

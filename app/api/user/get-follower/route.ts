@@ -37,7 +37,10 @@ export async function GET(req: NextRequest) {
 
         // Find user
         const user = await User.findOne(
-            {username}
+            {
+                username,
+                deletedAt: null
+            }
         ).select("_id").lean()
 
         if (!user) {
@@ -56,7 +59,11 @@ export async function GET(req: NextRequest) {
             following: userId,
         })
             .select("follower _id")
-            .populate("follower", "username name image")
+            .populate({
+                path: "follower",
+                select: "username name image deletedAt",
+                match: { deletedAt: null },
+            })
             .lean();
 
         const followers = follows

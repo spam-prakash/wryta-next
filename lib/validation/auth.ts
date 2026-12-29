@@ -79,3 +79,11 @@ export const loginSchema = z.object({
     password: passwordSchema
 });
 
+export const restoreAccountRequestSchema = z.object({
+    identifier: loginSchema.shape.identifier,
+});
+
+export const restoreAccountVerifySchema = restoreAccountRequestSchema.extend({
+    otp: z.string().regex(/^\d{6}$/, "OTP must be exactly 6 digits"),
+});
+

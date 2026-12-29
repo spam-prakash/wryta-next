@@ -1,10 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { sendMail } from "@/lib/mail";
 import connectDB from "@/lib/db";
 import User from "@/models/User";
 import Otp from "@/models/Otp";
 import { resendOtpSchema } from "@/lib/validation/auth";
-import { success } from "zod";
 import { createOtp } from "@/lib/otp";
 
 export async function POST(req: NextRequest) {
@@ -15,10 +13,10 @@ export async function POST(req: NextRequest) {
         const validation = resendOtpSchema.safeParse(body)
 
         if (!validation.success) {
-            return {
+            return NextResponse.json({
                 success: false,
                 message: validation.error.issues[0].message,
-            };
+            }, { status: 400 });
         }
 
         const { email, purpose } = validation.data;
@@ -26,12 +24,12 @@ export async function POST(req: NextRequest) {
         await connectDB()
 
         // Verify User Record
-        const user = await User.findOne({ email })
+        const user = await User.findOne({ email, deletedAt: null })
         if (!user) {
             return NextResponse.json({
                 success: false,
                 message: "Email does not exists"
-            })
+            }, { status: 404 })
         }
 
         if (purpose === "verification" && user.isVerified) {
@@ -67,10 +65,10 @@ export async function POST(req: NextRequest) {
         })
 
     } catch (error) {
+        console.error("Resend OTP Error:", error);
         return NextResponse.json({
             success: false,
             message: "Something went wrong during signup",
-            error
         }, { status: 500 });
     }
 }

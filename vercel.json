@@ -3,6 +3,10 @@
     {
       "path": "/api/cron/purge-expired-notes",
       "schedule": "0 3 * * *"
+    },
+    {
+      "path": "/api/cron/purge-expired-users",
+      "schedule": "30 3 * * *"
     }
   ]
 }

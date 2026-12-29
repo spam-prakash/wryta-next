@@ -3,7 +3,6 @@ import connectDB from "@/lib/db";
 import User from "@/models/User";
 import { usernameSchema } from "@/lib/validation/user";
 import { getSession } from "@/lib/session";
-import Follow from "@/models/Follow";
 import { getUserStats } from "@/lib/userStats";
 
 interface RouteContext {
@@ -40,12 +39,15 @@ export async function GET(
         }
         username = validation.data
 
-        connectDB()
+        await connectDB()
 
         // Find User
         const user = await User.findOne(
-            { username }
-        ).select("name username accountPrivacy bio image")
+            {
+                username,
+                deletedAt: null
+            }
+        ).select("name username bio image")
 
         if (!user) {
             return NextResponse.json({

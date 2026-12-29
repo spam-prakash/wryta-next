@@ -36,8 +36,34 @@ export async function POST(req: NextRequest) {
         if (!user) {
             return NextResponse.json({
                 success: false,
-                message: "User does not exists"
-            }, { status: 404 })
+                message: "Invalid email, username or password",
+            }, { status: 401 })
+        }
+
+        if (user.deletedAt) {
+            const isPasswordValid = user.password
+                ? await bcrypt.compare(password, user.password)
+                : false;
+
+            if (!isPasswordValid) {
+                return NextResponse.json({
+                    success: false,
+                    message: "Invalid email, username or password",
+                }, { status: 401 });
+            }
+
+            const canRestore = Boolean(
+                user.expiryDate && user.expiryDate.getTime() > Date.now()
+            );
+
+            return NextResponse.json({
+                success: false,
+                code: canRestore ? "ACCOUNT_DELETED" : "ACCOUNT_EXPIRED",
+                canRestore,
+                message: canRestore
+                    ? "This account was deleted. You can restore it before the retention period ends."
+                    : "This account's restoration period has ended.",
+            }, { status: 403 });
         }
 
         // Check Email verification
@@ -53,7 +79,6 @@ export async function POST(req: NextRequest) {
         ? await bcrypt.compare(password, user.password)
         : false;
         
-        console.log(isPasswordValid)
         if (!isPasswordValid) {
             return NextResponse.json(
                 {

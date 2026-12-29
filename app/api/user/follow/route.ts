@@ -5,12 +5,6 @@ import Follow from "@/models/Follow";
 import { getSession } from "@/lib/session";
 import { followRequestSchema, usernameSchema } from "@/lib/validation/user";
 
-interface RouteContext {
-    params: Promise<{
-        username: string;
-    }>;
-}
-
 export async function POST(req: NextRequest) {
     try {
         // Authenticate User
@@ -52,7 +46,10 @@ export async function POST(req: NextRequest) {
 
         // Find User
         const targetUser = await User.findOne(
-            { username }
+            {
+                username,
+                deletedAt: null
+            }
         ).select("_id").lean()
 
         if (!targetUser) {
@@ -147,7 +144,10 @@ export async function DELETE(req: NextRequest) {
 
         // Find User
         const targetUser = await User.findOne(
-            { username }
+            {
+                username,
+                deletedAt: null
+            }
         ).select("_id").lean()
 
         if (!targetUser) {
@@ -223,7 +223,12 @@ export async function GET(req: NextRequest) {
         await connectDB()
 
         // Find target user
-        const targetUser = await User.findOne({ username }).select("_id").lean()
+        const targetUser = await User.findOne(
+            {
+                username,
+                deletedAt: null
+            }
+        ).select("_id").lean()
 
         if (!targetUser) {
             return NextResponse.json({

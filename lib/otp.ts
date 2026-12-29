@@ -42,12 +42,17 @@ export const createOtp = async (
     )
     // console.log("OTP document saved:", storedOtp?._id);
 
-    const subject = "Verify your Wryta account"
-    const text = `Your Wryta OTP is ${otp}. It expires in 5 minutes.`;
+    const isAccountRestore = purpose === "account-restore";
+    const subject = isAccountRestore
+        ? "Restore your Wryta account"
+        : "Verify your Wryta account";
+    const text = isAccountRestore
+        ? `Your Wryta account restoration code is ${otp}. It expires in 10 minutes.`
+        : `Your Wryta OTP is ${otp}. It expires in 5 minutes.`;
 
     const html = `
-        <h2>Wryta Verification</h2>
-        <p>Your OTP is:</p>
+        <h2>${isAccountRestore ? "Wryta Account Restoration" : "Wryta Verification"}</h2>
+        <p>${isAccountRestore ? "Your account restoration code is:" : "Your OTP is:"}</p>
         <h1>${otp}</h1>
         <p>This OTP expires in 10 minutes.</p>
         <p>If you didn't request this, please ignore this email.</p>

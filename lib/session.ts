@@ -62,10 +62,10 @@ export const getSession = async () => {
         expiresAt: { $gt: new Date() }
     }).populate(
         "userId",
-        "name username email isVerified bio image accountPrivacy createdAt"
+        "name username email isVerified bio image accountPrivacy createdAt deletedAt"
     )
 
-    if (!session) return null
+    if (!session || !session.userId || session.userId.deletedAt) return null
 
     return session
 }

@@ -79,6 +79,12 @@ export async function GET(req: NextRequest) {
             googleId: payload.sub,
         });
 
+        if (user?.deletedAt) {
+            return NextResponse.redirect(
+                new URL("/login?error=account_deleted", req.url)
+            );
+        }
+
         if (!user) {
             // Check whether email already exists
             user = await User.findOne({
@@ -86,6 +92,11 @@ export async function GET(req: NextRequest) {
             });
 
             if (user) {
+                if (user.deletedAt) {
+                    return NextResponse.redirect(
+                        new URL("/login?error=account_deleted", req.url)
+                    );
+                }
 
                 if (user.googleId && user.googleId !== payload.sub) {
                     return NextResponse.redirect(

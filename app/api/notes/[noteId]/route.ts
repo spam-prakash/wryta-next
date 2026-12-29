@@ -5,6 +5,7 @@ import { getSession } from "@/lib/session";
 import connectDB from "@/lib/db";
 import { updateNoteSchema } from "@/lib/validation/note";
 import mongoose from "mongoose";
+import User from "@/models/User";
 
 interface RouteContext {
     params: Promise<{
@@ -44,6 +45,20 @@ export async function GET(_req: NextRequest, { params }: RouteContext) {
             }, { status: 404 })
         }
 
+        const noteOwner = await User.findOne(
+            {
+                _id: note.user,
+                deletedAt: null
+            }
+        )
+
+        if (!noteOwner) {
+            return NextResponse.json({
+                success: false,
+                message: "Owner does not exists"
+            }, { status: 404 })
+        }
+
         const noteOwnerId = note.user.toString()
 
         const isOwner = sessionUserId === noteOwnerId
@@ -67,7 +82,7 @@ export async function GET(_req: NextRequest, { params }: RouteContext) {
         return NextResponse.json({
             success: true,
             message: "Note fetched successfully",
-            notes:{
+            notes: {
                 ...note.toObject(),
                 stats
             }
@@ -143,11 +158,13 @@ export async function PATCH(req: NextRequest, { params }: RouteContext) {
                 user: sessionUserId,
                 deletedAt: null
             },
-            { $set: {
-                ...updateData,
-                modifiedAt: now,
-                publishedAt,
-            } },
+            {
+                $set: {
+                    ...updateData,
+                    modifiedAt: now,
+                    publishedAt,
+                }
+            },
             {
                 new: true,
                 runValidators: true

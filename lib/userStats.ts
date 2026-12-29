@@ -1,8 +1,10 @@
+import mongoose from "mongoose";
 import Note from "@/models/Note";
 import Follow from "@/models/Follow";
+import User from "@/models/User";
 
 export async function getUserStats(userId: string) {
-    const [totalNotes, publicNotes, followers, following] = await Promise.all([
+    const [totalNotes, publicNotes, followersResult, followingResult] = await Promise.all([
         Note.countDocuments({
             user: userId,
             deletedAt: null
@@ -14,19 +16,41 @@ export async function getUserStats(userId: string) {
             deletedAt: null
         }),
 
-        Follow.countDocuments({
-            following: userId
-        }),
+        Follow.aggregate<{ count: number }>([
+            { $match: { following: new mongoose.Types.ObjectId(userId) } },
+            {
+                $lookup: {
+                    from: User.collection.name,
+                    localField: "follower",
+                    foreignField: "_id",
+                    as: "relatedUser",
+                },
+            },
+            { $unwind: "$relatedUser" },
+            { $match: { "relatedUser.deletedAt": null } },
+            { $count: "count" },
+        ]),
 
-        Follow.countDocuments({
-            follower: userId
-        })
+        Follow.aggregate<{ count: number }>([
+            { $match: { follower: new mongoose.Types.ObjectId(userId) } },
+            {
+                $lookup: {
+                    from: User.collection.name,
+                    localField: "following",
+                    foreignField: "_id",
+                    as: "relatedUser",
+                },
+            },
+            { $unwind: "$relatedUser" },
+            { $match: { "relatedUser.deletedAt": null } },
+            { $count: "count" },
+        ]),
     ]);
 
     return {
         totalNotes,
         publicNotes,
-        followers,
-        following
+        followers: followersResult[0]?.count ?? 0,
+        following: followingResult[0]?.count ?? 0,
     };
 }

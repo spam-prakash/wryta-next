@@ -15,10 +15,10 @@ export async function POST(req: NextRequest)  {
     const validation = signupSchema.safeParse(body)
 
     if (!validation.success) {
-      return {
+      return NextResponse.json({
         success: false,
         message: validation.error.issues[0].message,
-      };
+      }, { status: 400 });
     }
 
     const { username, email, name, password } = validation.data;
@@ -69,10 +69,10 @@ export async function POST(req: NextRequest)  {
         isVerified: user.isVerified
       }
     }, { status: 201 })
-  } catch (error:any) {
+  } catch (error) {
     console.error("Signup Error:", error);
 
-    if (error.code === 11000) {
+    if (error instanceof Error && "code" in error && error.code === 11000) {
       return NextResponse.json({
         success: false,
         message: "Email or username already exists",
