@@ -95,13 +95,14 @@ export async function GET(req: NextRequest) {
 
                 user.googleId = payload.sub
                 user.isVerified = true
+                await user.save()
             } else {
                 const email = payload.email.toLowerCase();
                 
                 // To set the EmailID as base username after signup with google
                 const usernameBase = email
                     .slice(0, email.lastIndexOf("@"))
-                    .replace(/[^a-z0-9_]/g, "")
+                    .replace(/[^a-z0-9_.]/g, "")
                     .slice(0, 20)
                     .padEnd(3, "_");
                 let username = usernameBase;

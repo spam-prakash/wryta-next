@@ -9,7 +9,13 @@ export interface INote {
     user: Types.ObjectId;
 
     visibility: "public" | "private" | "unlisted";
-    status: "draft" | "published";
+
+    likes: number,
+    shares: number;
+    copies: number;
+    downloads: number;
+    views: number;
+    engagementScore: number;
 
     publishedAt?: Date;
     modifiedAt?: Date;
@@ -62,11 +68,40 @@ const NoteSchema = new Schema<INote>(
             required: true,
         },
 
-        status: {
-            type: String,
-            enum: ["draft", "published"],
-            default: "draft",
-            required: true,
+        likes: {
+            type: Number,
+            default: 0,
+            min: 0,
+        },
+
+        shares: {
+            type: Number,
+            default: 0,
+            min: 0,
+        },
+
+        copies: {
+            type: Number,
+            default: 0,
+            min: 0,
+        },
+
+        downloads: {
+            type: Number,
+            default: 0,
+            min: 0,
+        },
+
+        views: {
+            type: Number,
+            default: 0,
+            min: 0,
+        },
+
+        engagementScore: {
+            type: Number,
+            default: 0,
+            min: 0,
         },
 
         publishedAt: {
@@ -92,14 +127,12 @@ const NoteSchema = new Schema<INote>(
 // User's notes
 NoteSchema.index({
     user: 1,
-    status: 1,
     createdAt: -1,
 });
 
 // Public discovery
 NoteSchema.index({
     visibility: 1,
-    status: 1,
     publishedAt: -1,
 });
 
@@ -107,7 +140,6 @@ NoteSchema.index({
 NoteSchema.index({
     tags: 1,
     visibility: 1,
-    status: 1,
 });
 
 const Note: Model<INote> =

@@ -12,8 +12,6 @@ export interface IUser {
     bio?: string;
     image?: string;
 
-    accountPrivacy: "public" | "private";
-
     isVerified: boolean;
 
     createdAt?: Date;
@@ -63,12 +61,6 @@ const UserSchema = new Schema<IUser>(
         image: {
             type: String,
             default: "",
-        },
-
-        accountPrivacy: {
-            type: String,
-            enum: ["public", "private"],
-            default: "public",
         },
 
         isVerified: {
