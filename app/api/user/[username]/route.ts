@@ -1,9 +1,12 @@
+// GET /api/user/[username]: get user details by username
+
 import { NextRequest, NextResponse } from "next/server";
 import connectDB from "@/lib/db";
 import User from "@/models/User";
 import { usernameSchema } from "@/lib/validation/user";
 import { getSession } from "@/lib/session";
 import { getUserStats } from "@/lib/userStats";
+import { getUserRelationshipStatus } from "@/lib/userRelationship";
 
 interface RouteContext {
     params: Promise<{
@@ -26,7 +29,7 @@ export async function GET(
                 user: null
             }, { status: 401 })
         }
-
+        const sessionUserId = session.userId._id
 
         // Validate Username
         let { username } = await params
@@ -47,7 +50,7 @@ export async function GET(
                 username,
                 deletedAt: null
             }
-        ).select("name username bio image")
+        ).select("_id name username bio image")
 
         if (!user) {
             return NextResponse.json({
@@ -65,7 +68,10 @@ export async function GET(
         return NextResponse.json({
             success: true,
             message: "User profile fetched successfully",
-            user,
+            user:{
+                ...user.toObject(),
+                ...await getUserRelationshipStatus(user._id, sessionUserId)
+            },
             stats
         }, { status: 200 })
 

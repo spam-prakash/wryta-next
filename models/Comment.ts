@@ -7,7 +7,7 @@ export interface IComment {
     parentComment?: Types.ObjectId | null;
     content: string;
     isEdited: boolean;
-    deletedAt?: Date | null;
+    isDeleted: boolean,
     createdAt?: Date;
     updatedAt?: Date;
 }
@@ -36,6 +36,7 @@ const CommentSchema = new Schema<IComment>(
             type: String,
             required: true,
             trim: true,
+            minlength:1,
             maxlength: 3000,
         },
 
@@ -44,9 +45,9 @@ const CommentSchema = new Schema<IComment>(
             default: false,
         },
 
-        deletedAt: {
-            type: Date,
-            default: null,
+        isDeleted: {
+            type: Boolean,
+            default: false,
         },
     },
     {

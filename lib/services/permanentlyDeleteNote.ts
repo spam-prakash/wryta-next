@@ -56,7 +56,17 @@ export async function permanentlyDeleteNote(
         return false;
     }
 
-    await Like.deleteMany({ note: noteId });
+    const comments = await Comment.find({ note: noteId }).select("_id").lean();
+    const commentIds = comments.map((comment) => comment._id);
+
+    await Like.deleteMany({
+        $or: [
+            { targetId: noteId, targetType: "Note" },
+            ...(commentIds.length
+                ? [{ targetId: { $in: commentIds }, targetType: "Comment" }]
+                : []),
+        ],
+    });
     await Comment.deleteMany({ note: noteId });
     await Bookmark.deleteMany({ note: noteId });
     await Repost.deleteMany({ note: noteId });

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { getSession } from "@/lib/session";
 import { getUserStats } from "@/lib/userStats";
+import { getUserRelationshipStatus } from "@/lib/userRelationship";
 
 export async function GET() {
     try {
@@ -39,6 +40,7 @@ export async function GET() {
                     username: user.username,
                     email: user.email,
                     isVerified: user.isVerified,
+                    ...await getUserRelationshipStatus(user._id, user._id),
                 },
                 stats
             },

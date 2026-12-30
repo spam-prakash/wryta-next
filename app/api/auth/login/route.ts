@@ -5,6 +5,7 @@ import connectDB from '@/lib/db'
 import User from '@/models/User'
 import { createSession } from '@/lib/session'
 import { loginSchema } from "@/lib/validation/auth";
+import { getUserRelationshipStatus } from "@/lib/userRelationship";
 
 export async function POST(req: NextRequest) {
     try {
@@ -101,6 +102,7 @@ export async function POST(req: NextRequest) {
                     name: user.name,
                     username: user.username,
                     email: user.email,
+                    ...await getUserRelationshipStatus(user._id, user._id),
                 },
             },
             { status: 200 }

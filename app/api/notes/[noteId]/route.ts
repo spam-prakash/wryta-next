@@ -1,11 +1,15 @@
+// GET /api/notes/[noteId]: will return a note if public or private by noteId, will also check if it is fetched by note owner if yes then can return private notes also
+
 import { NextRequest, NextResponse } from "next/server";
-import { noteStats } from "@/lib/noteStats";
+import { getNoteStats } from "@/lib/noteStats";
 import Note from "@/models/Note";
 import { getSession } from "@/lib/session";
 import connectDB from "@/lib/db";
 import { updateNoteSchema } from "@/lib/validation/note";
 import mongoose from "mongoose";
-import User from "@/models/User";
+import Like from "@/models/Like";
+import { getUserRelationshipStatus } from "@/lib/userRelationship";
+import { getNoteAccessStatus } from "@/lib/noteAccess";
 
 interface RouteContext {
     params: Promise<{
@@ -45,38 +49,32 @@ export async function GET(_req: NextRequest, { params }: RouteContext) {
             }, { status: 404 })
         }
 
-        const noteOwner = await User.findOne(
-            {
-                _id: note.user,
-                deletedAt: null
-            }
-        )
-
-        if (!noteOwner) {
+        const noteAccessStatus = await getNoteAccessStatus(note, sessionUserId);
+        if (noteAccessStatus === "owner_missing") {
             return NextResponse.json({
                 success: false,
                 message: "Owner does not exists"
             }, { status: 404 })
         }
 
-        const noteOwnerId = note.user.toString()
-
-        const isOwner = sessionUserId === noteOwnerId
-        const isPublicOrUnlisted = note.visibility === "public" || note.visibility === "unlisted";
-
-        const isNoteAccessible = isOwner || isPublicOrUnlisted
-        // console.log(isNoteAccessible)
-
-        if (!isNoteAccessible) {
+        if (noteAccessStatus === "inaccessible") {
             return NextResponse.json({
                 success: false,
                 message: "Note is not accessible"
             }, { status: 403 })
         }
 
-        await note.populate("user", "name username image");
+        await note.populate("user", "_id name username image");
 
-        const stats = await noteStats(noteId.toString())
+        const stats = await getNoteStats(noteId.toString())
+
+        const isLiked = sessionUserId
+            ? await Like.exists({
+                targetId: noteId,
+                targetType: "Note",
+                user: sessionUserId,
+            })
+            : false;
 
         // Return note
         return NextResponse.json({
@@ -84,7 +82,12 @@ export async function GET(_req: NextRequest, { params }: RouteContext) {
             message: "Note fetched successfully",
             notes: {
                 ...note.toObject(),
-                stats
+                user: {
+                    ...note.toObject().user,
+                    ...await getUserRelationshipStatus(note.user._id, sessionUserId),
+                },
+                stats,
+                isLiked: Boolean(isLiked)
             }
         })
 
@@ -169,7 +172,7 @@ export async function PATCH(req: NextRequest, { params }: RouteContext) {
                 new: true,
                 runValidators: true
             }
-        ).populate("user", "username name image")
+        ).populate("user", "_id username name image")
 
         if (!updatedNote) {
             return NextResponse.json({
@@ -178,10 +181,17 @@ export async function PATCH(req: NextRequest, { params }: RouteContext) {
             }, { status: 404 })
         }
 
+        const updatedNoteData = updatedNote.toObject();
         return NextResponse.json({
             success: true,
             message: "Note updated",
-            note: updatedNote
+            note: {
+                ...updatedNoteData,
+                user: {
+                    ...updatedNoteData.user,
+                    ...await getUserRelationshipStatus(sessionUserId, sessionUserId),
+                },
+            },
         }, { status: 200 })
 
 

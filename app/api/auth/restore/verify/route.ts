@@ -4,6 +4,7 @@ import User from "@/models/User";
 import { createSession } from "@/lib/session";
 import { verifyOtp } from "@/lib/otp";
 import { restoreAccountVerifySchema } from "@/lib/validation/auth";
+import { getUserRelationshipStatus } from "@/lib/userRelationship";
 
 export async function POST(req: NextRequest) {
     try {
@@ -87,6 +88,7 @@ export async function POST(req: NextRequest) {
                 name: restoredUser.name,
                 username: restoredUser.username,
                 email: restoredUser.email,
+                ...await getUserRelationshipStatus(restoredUser._id, restoredUser._id),
             },
         });
     } catch (error) {

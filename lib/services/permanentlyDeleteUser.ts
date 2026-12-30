@@ -47,6 +47,12 @@ export async function permanentlyDeleteUser(userId: string, expiredBefore: Date)
         );
     }
 
+    const noteRelatedLikeFilter = noteIds.length
+        ? [{ targetId: { $in: noteIds }, targetType: "Note" }]
+        : [];
+    const commentRelatedLikeFilter = commentIds.length
+        ? [{ targetId: { $in: commentIds }, targetType: "Comment" }]
+        : [];
     const noteRelatedFilter = noteIds.length
         ? [{ note: { $in: noteIds } }]
         : [];
@@ -58,7 +64,13 @@ export async function permanentlyDeleteUser(userId: string, expiredBefore: Date)
     ];
 
     await Promise.all([
-        Like.deleteMany({ $or: [{ user: user._id }, ...noteRelatedFilter] }),
+        Like.deleteMany({
+            $or: [
+                { user: user._id },
+                ...noteRelatedLikeFilter,
+                ...commentRelatedLikeFilter,
+            ],
+        }),
         Bookmark.deleteMany({ $or: [{ user: user._id }, ...noteRelatedFilter] }),
         Repost.deleteMany({ $or: [{ user: user._id }, ...noteRelatedFilter] }),
         Notification.deleteMany({ $or: notificationFilter }),

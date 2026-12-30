@@ -1,3 +1,5 @@
+// DELETE /api/notes/permanent-delete/[noteId]: will delete note and its related records in other collection iff it is alredy softly deleted
+
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/session";
 import mongoose from "mongoose";

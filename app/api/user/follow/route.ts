@@ -1,3 +1,7 @@
+// POST /api/user/follow: session user will follow target user, target's username will be in request body
+// DELETE /api/user/follow: session user will unfollow user, target's username will be in request body
+// GET /api/user/follow: check whether session user follows target user, username will be in query (params)
+
 import { NextRequest, NextResponse } from "next/server";
 import connectDB from "@/lib/db";
 import User from "@/models/User";
@@ -81,11 +85,26 @@ export async function POST(req: NextRequest) {
             }, { status: 409 })
         }
 
-        // Follow 
-        await Follow.create({
-            follower: sessionUserId,
-            following: targetUserId
-        })
+        // Follow
+        try {
+            await Follow.create({
+                follower: sessionUserId,
+                following: targetUserId
+            })
+        } catch (error) {
+            if (
+                typeof error === "object" &&
+                error !== null &&
+                "code" in error &&
+                error.code === 11000
+            ) {
+                return NextResponse.json({
+                    success: false,
+                    message: "Already followed"
+                }, { status: 409 })
+            }
+            throw error;
+        }
 
         // Return response
         return NextResponse.json({

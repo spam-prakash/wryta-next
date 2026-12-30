@@ -1,9 +1,18 @@
+// GET /api/user/get-following: will return all users a particular user is following
+
 import { NextRequest, NextResponse } from "next/server";
 import connectDB from "@/lib/db";
 import User from "@/models/User";
 import Follow from "@/models/Follow";
 import { usernameSchema } from "@/lib/validation/user";
 import { getSession } from "@/lib/session";
+import type { Types } from "mongoose";
+import type { IUser } from "@/models/User";
+import { getUserRelationshipStatus } from "@/lib/userRelationship";
+
+type PopulatedUser = Pick<IUser, "name" | "username" | "image" | "deletedAt"> & {
+    _id: Types.ObjectId;
+};
 
 export async function GET(req: NextRequest) {
     try {
@@ -15,7 +24,7 @@ export async function GET(req: NextRequest) {
                 success: false,
                 message: "Unauthenticated",
                 count: null,
-                following: null
+                users: null
             }, { status: 401 })
         }
 
@@ -44,7 +53,7 @@ export async function GET(req: NextRequest) {
                 success: false,
                 message: "User not found",
                 count: null,
-                following: null
+                users: null
             }, { status: 404 })
         }
 
@@ -55,23 +64,30 @@ export async function GET(req: NextRequest) {
             follower: userId
         })
             .select("following _id")
-            .populate({
+            .populate<{ following: PopulatedUser | null }>({
                 path: "following",
                 select: "username name image deletedAt",
                 match: { deletedAt: null },
             })
             .lean()
+            .sort({ _id: -1 });
 
-        const following = follows
-            .map(({ following }) => following)
-            .filter(Boolean)
+        const users = await Promise.all(
+            follows
+                .map(({ following }) => following)
+                .filter((following): following is PopulatedUser => following !== null)
+                .map(async (followedUser) => ({
+                    ...followedUser,
+                    ...await getUserRelationshipStatus(followedUser._id, session.userId._id),
+                }))
+        );
 
         // Return count and following
         return NextResponse.json({
             success: true,
             message: "Following data fetched successfully",
-            count: following.length,
-            following
+            count: users.length,
+            users
         })
     } catch (error) {
         console.log("Get following error: ", error)
@@ -80,7 +96,7 @@ export async function GET(req: NextRequest) {
             success: false,
             message: "Internal server error",
             count: null,
-            following: null
+            users: null
         }, { status: 500 })
     }
 }

@@ -9,6 +9,7 @@
  * The script uses the MongoDB native driver. It explicitly creates every
  * collection represented by the new models and creates the model indexes.
  * MongoDB collections are not created merely because a Mongoose model exists.
+ * Likes are migrated to the targetId/targetType schema as part of this run.
  */
 import { MongoClient, ObjectId } from "mongodb";
 import { createHash } from "node:crypto";
@@ -77,6 +78,46 @@ async function ensureNewCollectionsAndIndexes(db) {
   ];
   for (const name of names) await ensureCollection(db, name);
 
+  const likes = db.collection("likes");
+  const oldLikeIndexes = await likes.indexes();
+  for (const index of oldLikeIndexes) {
+    if (index.name !== "_id_" && index.key?.note !== undefined) {
+      await likes.dropIndex(index.name);
+      console.log(`Dropped old like index: ${index.name}`);
+    }
+  }
+
+  const likeMigration = await likes.updateMany(
+    { note: { $exists: true } },
+    [
+      {
+        $set: {
+          targetId: "$note",
+          targetType: "Note",
+        },
+      },
+      { $unset: "note" },
+    ]
+  );
+  if (likeMigration.matchedCount > 0) {
+    console.log(
+      `Migrated existing likes: matched=${likeMigration.matchedCount}, modified=${likeMigration.modifiedCount}`
+    );
+  }
+
+  const [remainingOldLikes, invalidLikes] = await Promise.all([
+    likes.countDocuments({ note: { $exists: true } }),
+    likes.countDocuments({
+      $or: [
+        { targetId: { $exists: false } },
+        { targetType: { $exists: false } },
+      ],
+    }),
+  ]);
+  if (remainingOldLikes > 0 || invalidLikes > 0) {
+    throw new Error("Like migration verification failed.");
+  }
+
   // Indexes mirror the supplied new Mongoose models.
   const indexes = {
     users: [
@@ -95,8 +136,14 @@ async function ensureNewCollectionsAndIndexes(db) {
       [{ follower: 1, status: 1, createdAt: -1 }, { name: "follower_status_createdAt" }],
     ],
     likes: [
-      [{ user: 1, note: 1 }, { unique: true }],
-      [{ note: 1, createdAt: -1 }, { name: "note_createdAt" }],
+      [
+        { user: 1, targetId: 1, targetType: 1 },
+        { unique: true, name: "user_targetId_targetType_unique" },
+      ],
+      [
+        { targetId: 1, targetType: 1, createdAt: -1 },
+        { name: "targetId_targetType_createdAt" },
+      ],
       [{ user: 1, createdAt: -1 }, { name: "user_createdAt" }],
     ],
     bookmarks: [
@@ -250,7 +297,8 @@ async function main() {
   const likeDocs = [...likes.entries()].map(([key, pair]) => ({
     _id: makeObjectId("like", key),
     user: pair.user,
-    note: pair.note,
+    targetId: pair.note,
+    targetType: "Note",
     createdAt: MIGRATION_TIME,
   }));
 
@@ -311,7 +359,7 @@ async function main() {
   const missingDescriptions = oldNotes.filter((n) => n.description == null).map((n) => idText(n._id));
   const likeCountByNote = new Map();
   for (const like of likeDocs) {
-    const key = idText(like.note);
+    const key = idText(like.targetId);
     likeCountByNote.set(key, (likeCountByNote.get(key) || 0) + 1);
   }
   const counterChanges = oldNotes
@@ -359,8 +407,8 @@ async function main() {
   // legacy counter. This ensures the counter matches the migrated relationship docs.
   const migratedNoteIds = noteDocs.map((n) => n._id);
   const actualCounts = await newDb.collection("likes").aggregate([
-    { $match: { note: { $in: migratedNoteIds } } },
-    { $group: { _id: "$note", count: { $sum: 1 } } },
+    { $match: { targetId: { $in: migratedNoteIds }, targetType: "Note" } },
+    { $group: { _id: "$targetId", count: { $sum: 1 } } },
   ]).toArray();
   const countMap = new Map(actualCounts.map((x) => [idText(x._id), x.count]));
   const counterOps = migratedNoteIds.map((noteId) => ({

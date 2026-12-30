@@ -1,3 +1,5 @@
+// DELETE /api/user/delete: will delete the session user
+
 import { NextResponse } from "next/server";
 import User from "@/models/User";
 import { deleteSession, getSession, revokeAllSessions } from "@/lib/session";

@@ -6,6 +6,7 @@ import connectDB from "@/lib/db";
 import User from "@/models/User";
 // import { success } from "zod";
 import bcrypt from "bcryptjs";
+import { getUserRelationshipStatus } from "@/lib/userRelationship";
 
 export async function POST(req: NextRequest)  {
   try {
@@ -66,7 +67,8 @@ export async function POST(req: NextRequest)  {
         username: user.username,
         email: user.email,
         name: user.name,
-        isVerified: user.isVerified
+        isVerified: user.isVerified,
+        ...await getUserRelationshipStatus(user._id),
       }
     }, { status: 201 })
   } catch (error) {

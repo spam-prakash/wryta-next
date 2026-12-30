@@ -1,10 +1,14 @@
+// GET /api/notes/user/[username]: will return public notes if asked by diff user and will return all notes if asked by the same user
+
 import { NextRequest, NextResponse } from "next/server";
 import connectDB from "@/lib/db";
 import Note from "@/models/Note";
 import User from "@/models/User";
 import { getSession } from "@/lib/session";
 import { usernameSchema } from "@/lib/validation/user";
-import { noteStats } from "@/lib/noteStats";
+import { getNoteStats } from "@/lib/noteStats";
+import Like from "@/models/Like";
+import { getUserRelationshipStatus } from "@/lib/userRelationship";
 
 interface RouteContext {
     params: Promise<{
@@ -71,7 +75,7 @@ export async function GET(req: NextRequest, { params }: RouteContext) {
                 })
                     .sort({ [sortBy]: order === "desc" ? -1 : 1 })
                     .select("user title description tags createdAt publishedAt updatedAt deletedAt visibility")
-                    .populate("user", "username name image")
+                    .populate("user", "_id username name image")
                 :
                 await Note.find({
                     user: targetUserId,
@@ -80,12 +84,22 @@ export async function GET(req: NextRequest, { params }: RouteContext) {
                 })
                     .sort({ [sortBy]: order === "desc" ? -1 : 1 })
                     .select("user title description tags createdAt publishedAt updatedAt deletedAt visibility")
-                    .populate("user", "username name image")
+                    .populate("user", "_id username name image")
+            // const targetUserId
 
         const notesWithStats = await Promise.all(
             notes.map(async (note) => ({
                 ...note.toObject(),
-                stats: await noteStats(note._id.toString()),
+                stats: await getNoteStats(note._id.toString()),
+                user: {
+                    ...note.toObject().user,
+                    ...await getUserRelationshipStatus(note.user._id, sessionUserId),
+                },
+                isLiked: Boolean(await Like.findOne({
+                    targetId: note._id,
+                    targetType: "Note",
+                    user: sessionUserId,
+                }))
             }))
         );
 

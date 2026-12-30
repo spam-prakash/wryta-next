@@ -1,3 +1,5 @@
+// PATCH /api/notes/restore/[noteId]: will restore note iff it is already softly deleted
+
 import { NextRequest, NextResponse } from "next/server";
 import connectDB from "@/lib/db";
 import Note from "@/models/Note";

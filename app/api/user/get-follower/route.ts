@@ -1,9 +1,17 @@
+// GET /api/user/get-follower: will return all followers of a particular user
+
 import { NextRequest, NextResponse } from "next/server";
 import connectDB from "@/lib/db";
-import User from "@/models/User";
+import User, { type IUser } from "@/models/User";
 import Follow from "@/models/Follow";
 import { usernameSchema } from "@/lib/validation/user";
 import { getSession } from "@/lib/session";
+import type { Types } from "mongoose";
+import { getUserRelationshipStatus } from "@/lib/userRelationship";
+
+type PopulatedUser = Pick<IUser, "name" | "username" | "image" | "deletedAt"> & {
+    _id: Types.ObjectId;
+};
 
 export async function GET(req: NextRequest) {
     try {
@@ -16,7 +24,7 @@ export async function GET(req: NextRequest) {
                 success: false,
                 message: "Unauthenticated",
                 count: null,
-                followers: null
+                users: null
 
             }, { status: 401 })
         }
@@ -48,7 +56,7 @@ export async function GET(req: NextRequest) {
                 success: false,
                 message: "User not found",
                 count: null,
-                followers: null
+                users: null
             }, { status: 404 })
         }
 
@@ -59,24 +67,30 @@ export async function GET(req: NextRequest) {
             following: userId,
         })
             .select("follower _id")
-            .populate({
+            .populate<{ follower: PopulatedUser | null }>({
                 path: "follower",
                 select: "username name image deletedAt",
                 match: { deletedAt: null },
             })
-            .lean();
+            .lean()
+            .sort({ _id: -1 });
 
-        const followers = follows
-            .map(({ follower }) => follower)
-            .filter(Boolean)
-
+        const users = await Promise.all(
+            follows
+                .map(({ follower }) => follower)
+                .filter((follower): follower is PopulatedUser => follower !== null)
+                .map(async (follower) => ({
+                    ...follower,
+                    ...await getUserRelationshipStatus(follower._id, session.userId._id),
+                }))
+        );
 
         // Return count and followers
         return NextResponse.json({
             success: true,
             message: "Followers data fetched successfully",
-            count: followers.length,
-            followers,
+            count: users.length,
+            users,
         }, { status: 200 })
 
 
@@ -86,7 +100,7 @@ export async function GET(req: NextRequest) {
             success: false,
             message: "Internal Server Error",
             count: null,
-            followers: null
+            users: null
         }, { status: 500 })
     }
 }

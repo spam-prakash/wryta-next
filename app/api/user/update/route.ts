@@ -1,7 +1,10 @@
+// PATCH /api/user/update: will update data for the session user, data will be from request body
+
 import { NextRequest, NextResponse } from "next/server";
 import User from "@/models/User";
 import { updateProfileSchema } from "@/lib/validation/user";
 import { getSession } from "@/lib/session";
+import { getUserRelationshipStatus } from "@/lib/userRelationship";
 
 export async function PATCH(req: NextRequest) {
     try {
@@ -85,7 +88,10 @@ export async function PATCH(req: NextRequest) {
             {
                 success: true,
                 message: "Profile updated successfully",
-                user: updatedUser,
+                user: {
+                    ...updatedUser.toObject(),
+                    ...await getUserRelationshipStatus(updatedUser._id, userId),
+                },
             },
             { status: 200 }
         );

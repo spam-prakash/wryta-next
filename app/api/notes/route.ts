@@ -1,8 +1,11 @@
+// GET /api/notes: will return all public notes with active user
+
 import { NextResponse } from "next/server";
 import Note from "@/models/Note";
 import { getSession } from "@/lib/session";
-import { noteStats } from "@/lib/noteStats";
+import { getNoteStats } from "@/lib/noteStats";
 import { createNoteSchema } from "@/lib/validation/note";
+import { getUserRelationshipStatus } from "@/lib/userRelationship";
 
 export async function GET() {
     try {
@@ -18,6 +21,7 @@ export async function GET() {
 
             }, { status: 401 })
         }
+        const sessionUserId = session.userId._id
 
         // Get all public notes
         const notes = await Note.find({
@@ -28,15 +32,20 @@ export async function GET() {
             .select("user title description tags createdAt publishedAt updatedAt deletedAt visibility")
             .populate({
                 path: "user",
-                select: "username name image",
+                select: "_id username name image",
                 match: { deletedAt: null }
             })
+        // console.log(notes)
 
         const notesWithActiveOwners = notes.filter((note) => note.user)
         const notesWithStats = await Promise.all(
             notesWithActiveOwners.map(async (note) => ({
                 ...note.toObject(),
-                stats: await noteStats(note._id.toString())
+                stats: await getNoteStats(note._id.toString()),
+                user: {
+                    ...note.toObject().user,
+                    ...await getUserRelationshipStatus(note.user._id, sessionUserId),
+                }
             }))
         )
 
@@ -95,11 +104,18 @@ export async function POST(req: Request) {
         });
 
         await note.populate("user", "username name image");
+        const noteData = note.toObject();
 
         return NextResponse.json({
             success: true,
             message: "Note created successfully",
-            note,
+            note: {
+                ...noteData,
+                user: {
+                    ...noteData.user,
+                    ...await getUserRelationshipStatus(session.userId._id, session.userId._id),
+                },
+            },
         }, { status: 201 });
     } catch (error) {
         console.error("Create note error:", error);

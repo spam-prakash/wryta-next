@@ -3,7 +3,8 @@ import mongoose, { Schema, Model, Types } from "mongoose";
 
 export interface ILike {
     user: Types.ObjectId;
-    note: Types.ObjectId;
+    targetId: Types.ObjectId;
+    targetType: "Note" | "Comment";
     createdAt?: Date;
 }
 
@@ -15,9 +16,15 @@ const LikeSchema = new Schema<ILike>(
             required: true,
         },
 
-        note: {
+        targetId: {
             type: Schema.Types.ObjectId,
-            ref: "Note",
+            required: true,
+            refPath: "targetType",
+        },
+
+        targetType: {
+            type: String,
+            enum: ["Note", "Comment"],
             required: true,
         },
     },
@@ -26,19 +33,20 @@ const LikeSchema = new Schema<ILike>(
     }
 );
 
-// A user can like a particular note only once.
+// A user can like a particular target only once.
 LikeSchema.index(
-    { user: 1, note: 1 },
+    { user: 1, targetId: 1, targetType: 1 },
     { unique: true }
 );
 
-// Retrieve all likes on a particular note.
+// Retrieve all likes on a particular target.
 LikeSchema.index({
-    note: 1,
+    targetId: 1,
+    targetType: 1,
     createdAt: -1,
 });
 
-// Retrieve notes liked by a particular user.
+// Retrieve targets liked by a particular user.
 LikeSchema.index({
     user: 1,
     createdAt: -1,
