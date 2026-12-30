@@ -1,13 +1,12 @@
 // GET /api/comment/user: return all comments by the logged-in user
 
-import { NextRequest, NextResponse } from "next/server";
-import User from "@/models/User";
+import { NextResponse } from "next/server";
 import { getSession } from "@/lib/session";
 import Comment from "@/models/Comment";
 
 
 
-export async function GET(req: NextRequest) {
+export async function GET() {
     try {
         // Authenticate user
         const session = await getSession()
